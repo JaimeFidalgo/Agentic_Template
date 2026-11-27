@@ -1,37 +1,43 @@
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from agentic.providers import PROVIDERS, LLMProvider
 
 ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
-DEFAULT_MODELS = {"openai": "gpt-4o-mini", "xai": "grok-4"}
-API_KEY_VARS = {"openai": "OPENAI_API_KEY", "xai": "XAI_API_KEY"}
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore")
 
-    llm_provider: Literal["openai", "xai"] = "openai"
+    llm_provider: LLMProvider = LLMProvider.OPENAI
     openai_api_key: str = ""
     xai_api_key: str = ""
-    model_name: str = ""
+    groq_api_key: str = ""
+    openai_model: str = ""
+    xai_model: str = ""
+    groq_model: str = ""
     temperature: float = 0.0
     langsmith_tracing: bool = False
     langsmith_api_key: str = ""
 
     @property
     def model(self) -> str:
-        return self.model_name or DEFAULT_MODELS[self.llm_provider]
+        model = getattr(self, f"{self.llm_provider.value}_model")
+        return model or PROVIDERS[self.llm_provider].default_model
 
     @property
     def api_key(self) -> str:
-        return getattr(self, f"{self.llm_provider}_api_key")
+        return getattr(self, f"{self.llm_provider.value}_api_key")
 
     @property
     def api_key_var(self) -> str:
-        return API_KEY_VARS[self.llm_provider]
+        return f"{self.llm_provider.value.upper()}_API_KEY"
+
+    @property
+    def model_var(self) -> str:
+        return f"{self.llm_provider.value.upper()}_MODEL"
 
 
 @lru_cache

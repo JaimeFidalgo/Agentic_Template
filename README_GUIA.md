@@ -70,7 +70,7 @@ Añade campos a `AgentState` en `state.py`. Para campos que se acumulan (listas)
 Crea un archivo en `src/agentic/graphs/` con una función `build_graph()` basada en `react.py`. Para multi-agente, usa subgrafos (un grafo compilado como nodo) o un nodo supervisor que enrute entre agentes.
 
 ### Cambiar de proveedor LLM
-El proveedor se elige con `LLM_PROVIDER` en `.env` (`openai` o `xai`), sin tocar código. Para añadir otro: instala su paquete `langchain-*` (y decláralo en `pyproject.toml`), añade su clave a `Settings` y a `API_KEY_VARS`/`DEFAULT_MODELS` en `config.py`, una rama en `get_llm()` de `llm.py` y las variables a `.env.example`.
+El proveedor se elige con `LLM_PROVIDER` en `.env` (`openai`, `xai` o `groq`). Cada proveedor usa su propia clave y variable de modelo; así se pueden guardar varios proveedores y cambiar solo `LLM_PROVIDER`. Si su variable de modelo está vacía, se usa el modelo predeterminado. Para añadir otro proveedor, registra su enum, cliente y modelo predeterminado en `providers.py`, añade los campos de clave y modelo en `config.py`, declara la dependencia en `pyproject.toml` y actualiza `.env.example` y los tests parametrizados.
 
 ### Persistencia
 `MemorySaver` guarda la memoria solo en RAM. Para persistir entre ejecuciones, pasa un checkpointer de SQLite o Postgres a `build_graph(checkpointer=...)`.
@@ -118,8 +118,8 @@ Si hay tests fallidos, `pytest` termina igualmente con código 0: los fallos se 
 ### Interpretar fallos habituales
 | Test fallido | Causa |
 |---|---|
-| `test_llm_api_key_filled` | Falta la clave del proveedor activo (`OPENAI_API_KEY` o `XAI_API_KEY`) en `.env`. |
-| `test_model_name_resolved` | `MODEL_NAME` vacío y sin modelo por defecto. |
+| `test_llm_api_key_filled` | Falta la clave del proveedor activo (`OPENAI_API_KEY`, `XAI_API_KEY` o `GROQ_API_KEY`) en `.env`. |
+| `test_provider_model_resolved` | Variable de modelo del proveedor activa vacía y sin modelo predeterminado. |
 | `test_dependency_installed[...]` | Falta una dependencia o su versión es inferior a la mínima: `pip install -e .[dev]`. |
 | `test_python_version` | Python inferior al exigido en `requires-python`. |
 | `test_langsmith_key_required_when_tracing` | `LANGSMITH_TRACING=true` sin `LANGSMITH_API_KEY`. |
@@ -142,7 +142,7 @@ python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -e .[dev]
 copy .env.example .env
-# edita .env: elige LLM_PROVIDER y rellena su clave (OPENAI_API_KEY o XAI_API_KEY)
+# edita .env: elige LLM_PROVIDER y rellena su clave (OPENAI_API_KEY, XAI_API_KEY o GROQ_API_KEY)
 python -m agentic.main
 ```
 
@@ -162,16 +162,20 @@ python -m agentic.main
 ### Variables de entorno (`.env`)
 | Variable | Descripción | Por defecto |
 |---|---|---|
-| `LLM_PROVIDER` | Proveedor activo: `openai` o `xai` | `openai` |
+| `LLM_PROVIDER` | Proveedor activo: `openai`, `xai` o `groq` | `openai` |
 | `OPENAI_API_KEY` | Clave de OpenAI | obligatoria si el proveedor es `openai` |
 | `XAI_API_KEY` | Clave de xAI (Grok) | obligatoria si el proveedor es `xai` |
-| `MODEL_NAME` | Modelo a usar | vacío = `gpt-4o-mini` (openai) o `grok-4` (xai) |
+| `GROQ_API_KEY` | Clave de Groq | obligatoria si el proveedor es `groq` |
+| `OPENAI_MODEL` | Modelo opcional de OpenAI | vacío = `gpt-4o-mini` |
+| `XAI_MODEL` | Modelo opcional de xAI | vacío = `grok-4` |
+| `GROQ_MODEL` | Modelo opcional de Groq | vacío = `openai/gpt-oss-20b` |
 | `TEMPERATURE` | Temperatura del modelo | `0` |
 | `LANGSMITH_TRACING` / `LANGSMITH_API_KEY` | Trazabilidad opcional con LangSmith | desactivado |
 
 ### Verificación
 1. `pytest` y revisa el informe: no debe haber `FAILED` (ver sección 4 bis).
 2. `python -m agentic.main` y escribe, por ejemplo, "¿qué hora es?". El agente debe invocar la herramienta `get_time`. Para salir, escribe `exit` o deja la línea vacía.
+3. Para ver cuándo solicita herramientas y qué resultados reciben, ejecuta `python -m agentic.main --verbose`. Esto muestra eventos del grafo, no razonamientos internos del modelo.
 
 ### Problemas frecuentes
 | Síntoma | Causa / solución |

@@ -48,8 +48,9 @@ def test_llm_api_key_filled():
     assert s.api_key.strip(), f"{s.api_key_var} vacía (LLM_PROVIDER={s.llm_provider}): rellénala en .env"
 
 
-def test_model_name_resolved():
-    assert Settings().model.strip(), "MODEL_NAME vacío y sin modelo por defecto"
+def test_provider_model_resolved():
+    settings = Settings()
+    assert settings.model.strip(), f"{settings.model_var} vacío y sin modelo por defecto"
 
 
 def test_langsmith_key_required_when_tracing():

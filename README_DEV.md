@@ -28,7 +28,7 @@ Solo la primera vez:
 ```powershell
 copy .env.example .env
 ```
-Edita `.env`: elige el proveedor con `LLM_PROVIDER` (`openai` o `xai`) y rellena solo su clave (`OPENAI_API_KEY` o `XAI_API_KEY`). `.env` contiene secretos y no se sube a git; `.env.example` es la plantilla compartida (añade ahí cualquier variable nueva, sin valores secretos).
+Edita `.env`: elige el proveedor con `LLM_PROVIDER` (`openai`, `xai` o `groq`) y configura la clave y el modelo opcional de ese proveedor. Puedes guardar las claves de varios proveedores y cambiar solo `LLM_PROVIDER`; deja su variable `*_MODEL` vacía para usar el modelo predeterminado. `.env` contiene secretos y no se sube a git.
 
 ## 5. Comprobar que todo funciona
 ```powershell
@@ -46,6 +46,10 @@ pytest -m integration
 python -m agentic.main
 ```
 Escribe un mensaje, por ejemplo "¿qué hora es?". Para salir, escribe `exit` o deja la línea vacía.
+Para ver las llamadas y resultados de las herramientas mientras responde:
+```powershell
+python -m agentic.main --verbose
+```
 
 ## Flujo de trabajo habitual
 - **Cada sesión:** pasos 1 y 2.
