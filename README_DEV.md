@@ -1,0 +1,64 @@
+# Guía rápida de desarrollo
+
+Pasos para empezar a trabajar en el proyecto (PowerShell). Para el detalle de arquitectura, migración y tests, consulta `README_GUIA.md`.
+
+## 1. Ir al directorio del proyecto
+```powershell
+cd "C:\Users\JAIME4560\OneDrive - Willis Towers Watson\Escritorio\AI_Sandbox\04_Prototyper_Programme\01_Template"
+```
+
+## 2. Activar el entorno virtual
+```powershell
+.venv\Scripts\Activate.ps1
+```
+El prompt mostrará `(.venv)`. Si PowerShell bloquea el script, ejecuta una vez:
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+```
+
+## 3. Instalar o actualizar dependencias
+Solo la primera vez, o al cambiar `pyproject.toml`:
+```powershell
+pip install -e .[dev]
+```
+`-e` instala en modo editable: los cambios en `src/agentic/` se aplican sin reinstalar.
+
+## 4. Configurar variables de entorno
+Solo la primera vez:
+```powershell
+copy .env.example .env
+```
+Edita `.env`: elige el proveedor con `LLM_PROVIDER` (`openai` o `xai`) y rellena solo su clave (`OPENAI_API_KEY` o `XAI_API_KEY`). `.env` contiene secretos y no se sube a git; `.env.example` es la plantilla compartida (añade ahí cualquier variable nueva, sin valores secretos).
+
+## 5. Comprobar que todo funciona
+```powershell
+pytest
+```
+Revisa el informe (consola y `test_report.txt`): no debe haber `FAILED` en ENTORNO. `pytest` termina con código 0 aunque haya fallos, así que hay que leer el informe.
+
+Para probar también la conexión real con el LLM (consume API):
+```powershell
+pytest -m integration
+```
+
+## 6. Ejecutar la aplicación
+```powershell
+python -m agentic.main
+```
+Escribe un mensaje, por ejemplo "¿qué hora es?". Para salir, escribe `exit` o deja la línea vacía.
+
+## Flujo de trabajo habitual
+- **Cada sesión:** pasos 1 y 2.
+- **Tras cada cambio:** `pytest` y `ruff check src tests`.
+
+| Quiero cambiar... | Dónde |
+|---|---|
+| Herramientas del agente | `src/agentic/tools/` (registrar en `TOOLS`) |
+| Prompt del sistema | `src/agentic/prompts/` |
+| Pasos del grafo | `src/agentic/nodes/` |
+| Flujo / grafos | `src/agentic/graphs/` |
+| Estado compartido | `src/agentic/state.py` |
+| Modelo / proveedor LLM | `src/agentic/llm.py` y `src/agentic/config.py` |
+
+## VS Code
+Selecciona el intérprete `.venv` con `Ctrl+Shift+P` → "Python: Select Interpreter" para que el editor resuelva los imports y los diagnósticos de Pylance.

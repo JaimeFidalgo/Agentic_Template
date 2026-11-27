@@ -1,0 +1,26 @@
+# Agentic template (LangChain + LangGraph)
+
+```
+src/agentic/
+  config.py    # settings (.env)
+  llm.py       # model factory
+  state.py     # shared graph state
+  prompts/     # system prompts
+  tools/       # @tool functions, registered in TOOLS
+  nodes/       # graph nodes (one per file)
+  graphs/      # graph assembly (react.py = agent <-> tools loop)
+  main.py      # CLI entrypoint
+tests/
+```
+
+Extending: add tools in `tools/`, nodes in `nodes/`, and compose new graphs in `graphs/` (multi-agent: use subgraphs or supervisor nodes).
+
+## Run
+
+```
+python -m venv .venv
+.venv\Scripts\activate
+pip install -e .[dev]
+copy .env.example .env
+python -m agentic.main
+```
