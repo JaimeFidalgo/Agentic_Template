@@ -4,7 +4,7 @@
 
 Plantilla base para prototipar sistemas agénticos: aplicaciones donde un LLM decide qué pasos dar y qué herramientas usar. LangChain aporta modelos y herramientas; LangGraph orquesta el flujo como un grafo con estado.
 
-Incluye un agente ReAct funcional (LLM ↔ herramientas) con memoria por conversación y un chat por consola.
+Incluye un agente ReAct funcional (LLM ↔ herramientas) con memoria por conversación, un chat por consola y una interfaz web local opcional.
 
 ## 2. Estructura
 
@@ -21,6 +21,7 @@ Incluye un agente ReAct funcional (LLM ↔ herramientas) con memoria por convers
     nodes/              # pasos del grafo (un archivo por nodo)
     graphs/             # ensamblado de grafos (react.py)
     main.py             # CLI interactivo
+    web.py              # interfaz de demo local opcional (Gradio)
   tests/
 ```
 
@@ -86,7 +87,7 @@ Para los tests, consulta la sección 4 bis.
 
 ### Cómo ejecutarlos
 ```powershell
-pytest                      # entorno + tools (sin red)
+pytest                      # entorno + tests unitarios (sin red)
 pytest -m environment       # solo diagnóstico del entorno
 pytest -m integration       # solo conectividad (llama al LLM real)
 pytest -m "integration or not integration"   # todos
@@ -102,16 +103,16 @@ En GitHub Actions, `.github/workflows/ci.yml` ejecuta Ruff y los tests offline e
 |---|---|---|---|
 | ENTORNO | `tests/test_environment.py` | `environment` | Versión de Python (`requires-python`), dependencias instaladas y con la versión mínima, importación del paquete y compilación del grafo, resolución del modelo y `LANGSMITH_API_KEY` si el tracing está activo. No requiere claves de proveedor para ejecutar la suite local. |
 | CONECTIVIDAD | `tests/test_connectivity.py` | `integration` | Respuesta real del LLM y que el agente usa la herramienta `get_time`. Valida clave, modelo y red. |
-| TOOLS | `tests/test_tools.py` | (sin marker) | Las herramientas funcionan de forma aislada, sin LLM. |
+| UNITARIOS | `tests/test_llm.py`, `tests/test_main.py`, `tests/test_tools.py`, `tests/test_web.py` | (sin marker) | Tests de proveedores, CLI, herramientas y demo; no llaman al LLM. El smoke test de Gradio se omite si no se instaló el extra `demo`. |
 
-Un test sin marker se clasifica en TOOLS. Para añadir un grupo nuevo, regístralo en `markers` de `pyproject.toml` y en `SECTIONS` de `tests/conftest.py`.
+Un test sin marker se clasifica en UNITARIOS. Para añadir un grupo nuevo, regístralo en `markers` de `pyproject.toml` y en `SECTIONS` de `tests/conftest.py`.
 
 ### Informe
 Al terminar, `tests/conftest.py` imprime un informe en consola y lo guarda en `test_report.txt` (raíz del proyecto, ignorado por git). Se sobrescribe en cada ejecución.
 
 Contenido:
 - **`[SESSION START]`** (solo en el txt): plataforma, versiones de Python, pytest y pluggy, `rootdir`, `configfile`, `testpaths`, plugins y número de tests recogidos, deseleccionados y seleccionados.
-- **`[ENTORNO]`, `[CONECTIVIDAD]`, `[TOOLS]`**: cada test con su resultado (`PASSED` / `FAILED`) y un contador `PASSED | FAILED | TOTAL` por sección. Los errores en `setup` o `teardown` también cuentan como fallos. Si los tests de conectividad no se ejecutan, se indica cómo lanzarlos.
+- **`[ENTORNO]`, `[CONECTIVIDAD]`, `[UNITARIOS]`**: cada test con su resultado (`PASSED` / `FAILED`) y un contador `PASSED | FAILED | TOTAL` por sección. Los errores en `setup` o `teardown` también cuentan como fallos. Si los tests de conectividad no se ejecutan, se indica cómo lanzarlos.
 - **Total global:** `PASSED | FAILED | OTROS`.
 
 ### Código de salida
@@ -177,13 +178,14 @@ python -m agentic.main
 1. `pytest` y revisa el informe: no debe haber `FAILED` (ver sección 4 bis).
 2. `python -m agentic.main` y escribe, por ejemplo, "¿qué hora es?". El agente debe invocar la herramienta `get_time`. Para salir, escribe `exit` o deja la línea vacía.
 3. Para ver cuándo solicita herramientas y qué resultados reciben, ejecuta `python -m agentic.main --verbose`. Esto muestra eventos del grafo, no razonamientos internos del modelo.
+4. Para la demo visual local, instala `pip install -e ".[demo]"` y ejecuta `python -m agentic.web`. La interfaz escucha solo en `localhost`, conserva la conversación en memoria y ofrece un botón para empezar otra.
 
 ### Problemas frecuentes
 | Síntoma | Causa / solución |
 |---|---|
 | `ModuleNotFoundError: agentic` | No se instaló con `pip install -e .` o el entorno no está activo. |
 | Error de autenticación 401 | Clave vacía o incorrecta para el proveedor activo en `.env`. |
-| `.env` no se lee | Ejecuta desde la raíz del proyecto; la ruta de `.env` es relativa al directorio actual. |
+| `.env` no se lee | Comprueba que `.env` esté junto a `pyproject.toml`; `config.py` resuelve esa ruta desde su propia ubicación, no desde el directorio actual. |
 | Red corporativa bloquea pip o la API | Configura el proxy (`HTTPS_PROXY`) o un índice interno de pip. |
 
 ### Reproducibilidad

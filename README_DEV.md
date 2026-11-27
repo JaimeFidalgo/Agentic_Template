@@ -3,8 +3,9 @@
 Pasos para empezar a trabajar en el proyecto (PowerShell). Para el detalle de arquitectura, migración y tests, consulta `README_GUIA.md`.
 
 ## 1. Ir al directorio del proyecto
+Abre PowerShell en la carpeta que contiene `pyproject.toml`. Si necesitas navegar:
 ```powershell
-cd "C:\Users\JAIME4560\OneDrive - Willis Towers Watson\Escritorio\AI_Sandbox\04_Prototyper_Programme\01_Template"
+Set-Location "C:\ruta\al\proyecto"
 ```
 
 ## 2. Activar el entorno virtual
@@ -49,6 +50,12 @@ Escribe un mensaje, por ejemplo "¿qué hora es?". Para salir, escribe `exit` o 
 Para ver las llamadas y resultados de las herramientas mientras responde:
 ```powershell
 python -m agentic.main --verbose
+```
+
+Para abrir la interfaz visual local con Gradio:
+```powershell
+pip install -e ".[demo]"
+python -m agentic.web
 ```
 
 ## Flujo de trabajo habitual

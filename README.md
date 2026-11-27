@@ -10,6 +10,7 @@ src/agentic/
   nodes/       # graph nodes (one per file)
   graphs/      # graph assembly (react.py = agent <-> tools loop)
   main.py      # CLI entrypoint
+  web.py       # optional local Gradio demo
 tests/
 ```
 
@@ -23,4 +24,10 @@ python -m venv .venv
 pip install -e .[dev]
 copy .env.example .env
 python -m agentic.main
+```
+
+Optional visual demo (Gradio):
+```
+pip install -e ".[demo]"
+python -m agentic.web
 ```

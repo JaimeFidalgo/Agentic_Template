@@ -1,5 +1,5 @@
 # Hooks de pytest (se cargan solos, no contiene tests):
-# - Clasifica cada test por marker en ENTORNO, CONECTIVIDAD o TOOLS (sin marker = TOOLS),
+# - Clasifica tests marcados en ENTORNO o CONECTIVIDAD; el resto va a UNITARIOS,
 #   incluyendo fallos de setup y teardown.
 # - Al terminar, imprime un informe por secciones y lo guarda en test_report.txt, con un bloque [SESSION START].
 # - Los informes no alteran el código de salida normal de pytest.
@@ -15,7 +15,7 @@ REPORT_PATH = Path(__file__).resolve().parents[1] / "test_report.txt"
 SECTIONS = [
     ("environment", "ENTORNO", ""),
     ("integration", "CONECTIVIDAD", "no ejecutados (usa: pytest -m integration)"),
-    ("tools", "TOOLS", ""),
+    ("unit", "UNITARIOS", ""),
 ]
 _results: dict[str, tuple[str, str]] = {}
 _selected = 0
@@ -50,7 +50,7 @@ def _section_of(report) -> str:
     for key, _, _ in SECTIONS[:-1]:
         if key in report.keywords:
             return key
-    return "tools"
+    return "unit"
 
 
 def pytest_runtest_logreport(report):
