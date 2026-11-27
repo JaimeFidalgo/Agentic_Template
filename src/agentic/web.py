@@ -73,7 +73,7 @@ def create_demo():
 
 
 def main() -> None:
-    create_demo().queue().launch(server_name="127.0.0.1", show_error=True)
+    create_demo().queue().launch(server_name="127.0.0.1", show_error=True, share=False)
 
 
 if __name__ == "__main__":
