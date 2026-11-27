@@ -1,11 +1,12 @@
 # Hooks de pytest (se cargan solos, no contiene tests):
-# - Clasifica cada test por marker en ENTORNO, CONECTIVIDAD o TOOLS (sin marker = TOOLS).
+# - Clasifica cada test por marker en ENTORNO, CONECTIVIDAD o TOOLS (sin marker = TOOLS),
+#   incluyendo fallos de setup y teardown.
 # - Al terminar, imprime un informe por secciones y lo guarda en test_report.txt, con un bloque [SESSION START].
-# - Los tests fallidos no rompen la ejecución (código de salida 0); otros errores de pytest sí.
-from datetime import datetime
-from pathlib import Path
+# - Los informes no alteran el código de salida normal de pytest.
 import platform
 import sys
+from datetime import datetime
+from pathlib import Path
 
 import pluggy
 import pytest
@@ -33,8 +34,10 @@ def _session_start_block(config, deselected: int) -> list[str]:
     if deselected:
         collected += f" / {deselected} deselected / {_selected} selected"
     return [
-        f"platform {sys.platform} -- Python {platform.python_version()}, "
-        f"pytest-{pytest.__version__}, pluggy-{pluggy.__version__}",
+        (
+            f"platform {sys.platform} -- Python {platform.python_version()}, "
+            f"pytest-{pytest.__version__}, pluggy-{pluggy.__version__}"
+        ),
         f"rootdir: {config.rootpath}",
         f"configfile: {config.inipath.name if config.inipath else '-'}",
         f"testpaths: {', '.join(config.getini('testpaths'))}",
@@ -51,7 +54,7 @@ def _section_of(report) -> str:
 
 
 def pytest_runtest_logreport(report):
-    if report.when == "call" or (report.when == "setup" and report.outcome != "passed"):
+    if report.when == "call" or report.outcome in {"failed", "skipped"}:
         _results[report.nodeid] = (_section_of(report), report.outcome.upper())
 
 
@@ -84,9 +87,3 @@ def pytest_terminal_summary(terminalreporter):
     terminalreporter.section("Informe de tests")
     terminalreporter.write(report)
     terminalreporter.write_line(f"Guardado en {REPORT_PATH}")
-
-
-def pytest_sessionfinish(session, exitstatus):
-    # Los fallos se muestran en el informe, pero no devuelven código de salida distinto de 0.
-    if exitstatus == pytest.ExitCode.TESTS_FAILED:
-        session.exitstatus = 0

@@ -34,7 +34,7 @@ Edita `.env`: elige el proveedor con `LLM_PROVIDER` (`openai`, `xai` o `groq`) y
 ```powershell
 pytest
 ```
-Revisa el informe (consola y `test_report.txt`): no debe haber `FAILED` en ENTORNO. `pytest` termina con código 0 aunque haya fallos, así que hay que leer el informe.
+Revisa el informe (consola y `test_report.txt`). Pytest ejecuta todos los tests seleccionados y devuelve un código distinto de cero al terminar si alguno falla.
 
 Para probar también la conexión real con el LLM (consume API):
 ```powershell

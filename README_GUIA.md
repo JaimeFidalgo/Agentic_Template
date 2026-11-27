@@ -95,10 +95,12 @@ pytest --collect-only -q    # lista los tests sin ejecutarlos
 
 Los tests de `integration` están excluidos por defecto (`addopts` en `pyproject.toml`) para no consumir API en cada ejecución. Requieren `pip install -e .[dev]`.
 
+En GitHub Actions, `.github/workflows/ci.yml` ejecuta Ruff y los tests offline en cada push a `main` y pull request hacia `main`, con Python 3.11 y 3.14. No requiere claves de API; el informe de pytest se conserva como artefacto. Las pruebas de integración con el LLM real no forman parte de esta CI.
+
 ### Qué prueba cada grupo
 | Sección | Archivo | Marker | Qué comprueba |
 |---|---|---|---|
-| ENTORNO | `tests/test_environment.py` | `environment` | Versión de Python (`requires-python`), dependencias instaladas y con la versión mínima, importación del paquete y compilación del grafo, variables de entorno obligatorias (la clave del proveedor activo y el modelo) y `LANGSMITH_API_KEY` si el tracing está activo. |
+| ENTORNO | `tests/test_environment.py` | `environment` | Versión de Python (`requires-python`), dependencias instaladas y con la versión mínima, importación del paquete y compilación del grafo, resolución del modelo y `LANGSMITH_API_KEY` si el tracing está activo. No requiere claves de proveedor para ejecutar la suite local. |
 | CONECTIVIDAD | `tests/test_connectivity.py` | `integration` | Respuesta real del LLM y que el agente usa la herramienta `get_time`. Valida clave, modelo y red. |
 | TOOLS | `tests/test_tools.py` | (sin marker) | Las herramientas funcionan de forma aislada, sin LLM. |
 
@@ -109,16 +111,15 @@ Al terminar, `tests/conftest.py` imprime un informe en consola y lo guarda en `t
 
 Contenido:
 - **`[SESSION START]`** (solo en el txt): plataforma, versiones de Python, pytest y pluggy, `rootdir`, `configfile`, `testpaths`, plugins y número de tests recogidos, deseleccionados y seleccionados.
-- **`[ENTORNO]`, `[CONECTIVIDAD]`, `[TOOLS]`**: cada test con su resultado (`PASSED` / `FAILED`) y un contador `PASSED | FAILED | TOTAL` por sección. Si los tests de conectividad no se ejecutan, se indica cómo lanzarlos.
+- **`[ENTORNO]`, `[CONECTIVIDAD]`, `[TOOLS]`**: cada test con su resultado (`PASSED` / `FAILED`) y un contador `PASSED | FAILED | TOTAL` por sección. Los errores en `setup` o `teardown` también cuentan como fallos. Si los tests de conectividad no se ejecutan, se indica cómo lanzarlos.
 - **Total global:** `PASSED | FAILED | OTROS`.
 
 ### Código de salida
-Si hay tests fallidos, `pytest` termina igualmente con código 0: los fallos se ven en el informe, pero no rompen la ejecución. Los errores de importación, de recolección o de uso de pytest sí devuelven un código distinto de 0. Por tanto, **CI no detectará tests fallidos por el código de salida**; hay que leer el informe.
+Por defecto, pytest ejecuta todos los tests seleccionados aunque alguno falle. Al finalizar, genera el informe y devuelve un código distinto de cero si hubo fallos, por lo que CI también puede detectarlos. Las opciones `-x` y `--maxfail` detienen la ejecución antes de completar todos los tests.
 
 ### Interpretar fallos habituales
 | Test fallido | Causa |
 |---|---|
-| `test_llm_api_key_filled` | Falta la clave del proveedor activo (`OPENAI_API_KEY`, `XAI_API_KEY` o `GROQ_API_KEY`) en `.env`. |
 | `test_provider_model_resolved` | Variable de modelo del proveedor activa vacía y sin modelo predeterminado. |
 | `test_dependency_installed[...]` | Falta una dependencia o su versión es inferior a la mínima: `pip install -e .[dev]`. |
 | `test_python_version` | Python inferior al exigido en `requires-python`. |

@@ -1,6 +1,6 @@
 # Diagnóstico del entorno local, sin red (marker: environment, sección ENTORNO del informe):
 # versión de Python, dependencias de pyproject.toml instaladas con su versión mínima,
-# importación del paquete, compilación del grafo y variables de entorno obligatorias.
+# importación del paquete, compilación del grafo y configuración sin claves reales.
 import sys
 import tomllib
 from importlib.metadata import PackageNotFoundError, version
@@ -41,11 +41,6 @@ def test_package_imports_and_graph_compiles():
     from agentic.graphs.react import build_graph
 
     build_graph()
-
-
-def test_llm_api_key_filled():
-    s = Settings()  # lee .env y variables de entorno reales
-    assert s.api_key.strip(), f"{s.api_key_var} vacía (LLM_PROVIDER={s.llm_provider}): rellénala en .env"
 
 
 def test_provider_model_resolved():
