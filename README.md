@@ -16,6 +16,8 @@ tests/
 
 Extending: add tools in `tools/`, nodes in `nodes/`, and compose new graphs in `graphs/` (multi-agent: use subgraphs or supervisor nodes).
 
+Para entender cómo se conectan Python, LangChain y LangGraph en este proyecto, consulta la [guía de arquitectura y desarrollo (PDF)](docs/guia_arquitectura_y_desarrollo.pdf) o su [fuente Markdown](docs/guia_arquitectura_y_desarrollo.md).
+
 ## Run
 
 ```
