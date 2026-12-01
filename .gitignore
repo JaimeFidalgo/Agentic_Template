@@ -6,3 +6,7 @@ __pycache__/
 .ruff_cache/
 test_report.txt
 .gradio/
+
+# Local user-provided data
+data/inbox/*
+!data/inbox/.gitkeep
